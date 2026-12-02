@@ -1,4 +1,4 @@
-import { Coins, ExternalLink, RefreshCw, Wrench } from 'lucide-react';
+import { Coins, ExternalLink, Info, RefreshCw, Wrench } from 'lucide-react';
 import {
   DONATION_CONTRACT_ADDRESS,
   RAW_CONTRACT_ADDRESS,
@@ -11,6 +11,7 @@ import {
   getSepoliaExplorerUrl,
   shortenAddress,
 } from '../utils/formatters';
+import { LogicTooltip } from './LogicTooltip';
 
 interface DonationStatsProps {
   totalDonationsWei: bigint | undefined;
@@ -72,39 +73,64 @@ export function DonationStats({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+    <section className="rounded-2xl border border-emerald-500/20 bg-slate-900/75 p-6 shadow-lg shadow-black/20">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
             <Coins className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-slate-100">
-              Contract Donation Stats
-            </h2>
-            <a
-              href={getSepoliaExplorerUrl('address', DONATION_CONTRACT_ADDRESS)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-xs text-slate-400 transition hover:text-sky-300"
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold text-slate-100">
+                Contract Donation Stats
+              </h2>
+              <LogicTooltip
+                sources={['wagmi', 'viem', '@tanstack/react-query']}
+                badge="import { useReadContract } from 'wagmi'"
+                explanation="Wraps Viem's readContract() inside TanStack Query to call read-only 'view' functions on Donation.sol via Sepolia HTTP RPC. Free read: no MetaMask popup, no gas."
+                align="left"
+              >
+                <Info className="h-4 w-4 cursor-help text-emerald-400/70 hover:text-emerald-300" />
+              </LogicTooltip>
+            </div>
+            <LogicTooltip
+              sources={['viem']}
+              badge="import { isAddress } from 'viem'"
+              explanation="Contract address loaded from .env (VITE_DONATION_CONTRACT_ADDRESS) and validated with Viem's isAddress(). Click to inspect live state on Sepolia Etherscan."
+              align="left"
+              position="bottom"
             >
-              Contract: {shortenAddress(DONATION_CONTRACT_ADDRESS, 6)}
-              <ExternalLink className="h-3 w-3" />
-            </a>
+              <a
+                href={getSepoliaExplorerUrl('address', DONATION_CONTRACT_ADDRESS)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-xs text-slate-400 transition hover:text-emerald-300"
+              >
+                Contract: {shortenAddress(DONATION_CONTRACT_ADDRESS, 6)}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </LogicTooltip>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void onRefresh()}
-          disabled={isFetching}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 disabled:opacity-50"
+        <LogicTooltip
+          sources={['wagmi', '@tanstack/react-query']}
+          badge="useReadContract().refetch() // from 'wagmi'"
+          explanation="Triggers TanStack Query to re-fetch totalDonations() and donationCount() from the Sepolia RPC node."
+          align="right"
         >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`}
-          />
-          {isFetching ? 'Refreshing...' : 'Refresh'}
-        </button>
+          <button
+            type="button"
+            onClick={() => void onRefresh()}
+            disabled={isFetching}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-emerald-400/50 hover:bg-slate-800 disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 text-emerald-400 ${isFetching ? 'animate-spin' : ''}`}
+            />
+            {isFetching ? 'Refreshing...' : 'Refresh'}
+          </button>
+        </LogicTooltip>
       </div>
 
       {isError ? (
@@ -113,29 +139,45 @@ export function DonationStats({
         </p>
       ) : (
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-              Total Donated (On-Chain)
-            </p>
-            <p className="mt-2 text-2xl font-bold tracking-tight text-sky-300">
-              {isLoading ? 'Loading...' : `${formatEth(totalDonationsWei, 6)} ETH`}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Read via <code className="font-mono">useReadContract</code> (no gas)
-            </p>
-          </div>
+          <LogicTooltip
+            sources={['wagmi', 'viem']}
+            badge="useReadContract() from 'wagmi' + formatEther() from 'viem'"
+            explanation="Wagmi calls totalDonations() via Viem's ABI encoder + Sepolia RPC, decodes the returned uint256 (Wei), and Viem's formatEther() converts it to ETH."
+            align="left"
+            className="block"
+          >
+            <div className="h-full cursor-help rounded-xl border border-slate-800 bg-slate-950/70 p-4 transition hover:border-emerald-500/35">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                Total Donated (On-Chain)
+              </p>
+              <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-300">
+                {isLoading ? 'Loading...' : `${formatEth(totalDonationsWei, 6)} ETH`}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Read via <code className="font-mono text-emerald-400/80">useReadContract</code> (no gas)
+              </p>
+            </div>
+          </LogicTooltip>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-              Donations Received
-            </p>
-            <p className="mt-2 text-2xl font-bold tracking-tight text-slate-100">
-              {isLoading ? 'Loading...' : (donationCount?.toString() ?? '0')}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Total confirmed <code className="font-mono">donate()</code> calls
-            </p>
-          </div>
+          <LogicTooltip
+            sources={['wagmi']}
+            badge="useReadContract({ functionName: 'donationCount' }) // from 'wagmi'"
+            explanation="Reads the public uint256 counter stored inside Donation.sol. Increments by 1 each time a payable donate() transaction succeeds on-chain."
+            align="right"
+            className="block"
+          >
+            <div className="h-full cursor-help rounded-xl border border-slate-800 bg-slate-950/70 p-4 transition hover:border-emerald-500/35">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                Donations Received
+              </p>
+              <p className="mt-2 text-2xl font-bold tracking-tight text-slate-100">
+                {isLoading ? 'Loading...' : (donationCount?.toString() ?? '0')}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Total confirmed <code className="font-mono text-emerald-400/80">donate()</code> calls
+              </p>
+            </div>
+          </LogicTooltip>
         </div>
       )}
     </section>
